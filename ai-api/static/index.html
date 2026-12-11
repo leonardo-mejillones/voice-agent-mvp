@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; worker-src 'self'; upgrade-insecure-requests">
+  <title>Voice Agent MVP</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Voice Agent MVP</h1>
+    <label for="token">Access token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="AI_API_AUTH_TOKEN" />
+    <p class="hint">Token is kept in sessionStorage for this tab only; never sent as a URL query.</p>
+    <button id="start">🎤 Start</button>
+    <button id="stop" disabled>⏹ Stop</button>
+    <div id="log" aria-live="polite"></div>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

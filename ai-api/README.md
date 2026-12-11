@@ -1,0 +1,31 @@
+# `ai-api`
+
+Cloud-deployed English FastAPI voice sales assistant. `microphone → VAD → faster-whisper → Groq/OpenAI-compatible LLM + tools → Piper → speakers`. No separate local-only version; no local environment instructions. No scheduling/calendar/external action.
+
+## Cloud requirements
+
+- Python 3.12; `PORT`; `HTTPS`,`WSS`; one `requirements.txt`, tests `requirements-dev.txt`, no `requirements-cloud.txt`.
+- `GET /`, `GET /health`, `GET /static`, `WSS /ws`; `GET /health` minimal. No `POST`. FastAPI docs/OpenAPI disabled; no `GET /v1/models`. Groq provider `GET /v1/models` separate/server-side. No `GET /docs`, `GET /redoc`, `GET /openapi.json`.
+- `Groq`, `LLM_API_KEY`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-20b`, `LLM_*`, OpenAI-compatible `/v1/chat/completions`, `tool_calls`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`. Provider key server-side. `not-set` fallback not security. No `GROQ_API_KEY`, `OPENAI_API_KEY`, `OLLAMA`, local LLM server required.
+- Private `core-api`, `CORE_API_BASE_URL`, `CORE_API_TIMEOUT=10`, `CORE_API_API_KEY`, `CORE_API_AUTH_TOKEN`, `CORE_API_REQUIRE_AUTH=true`, `CORE_API_CORS_ORIGINS`, `CORE_API_*`, `X-Core-Api-Key`. `core-api` not in Python package; PostgreSQL separate. `SPRING_DATASOURCE_*`, `POSTGRES`, `POSTGRES_*`.
+- `AI_REQUIRE_AUTH=true`, `AI_API_AUTH_TOKEN`, `AI_WS_REQUIRE_ORIGIN=true`, `CORS_ORIGINS`, `PUBLIC_ORIGIN`, `ALLOWED_ORIGINS`, `AI_*`, `AI_KILL_SWITCH`, `AI_DISABLE_LLM`, `AI_MAX_HISTORY`, `AI_MAX_TOOL_ITERATIONS`, `AI_MAX_TOOL_CALLS`, `AI_MAX_TOOL_RESULT_CHARS`. No token query. Browser `Sec-WebSocket-Protocol`; non-browser `Authorization`. See `SECURITY.md`, `PRIVACY.md`. **No indiscriminate use; external `WAF`, `DDoS`, provider hard budgets/private networking required. It's just a demo project.**
+- `STT/TTS` inside `ai-api`: `faster-whisper`, `WHISPER_MODEL=small`, `WHISPER_LANGUAGE=en`, `Piper`, `PIPER_VOICE=en_US-lessac-medium`, `PIPER_VOICES_DIR`, `.onnx`, `.onnx.json`, `en_GB-alan-medium`, English. `STT_TIMEOUT_SECONDS`, `TTS_TIMEOUT_SECONDS`, `asyncio.to_thread`, `asyncio.Lock`. Model/RAM requirements deployment-specific. `STT_TIMEOUT`, `TTS_TIMEOUT`. Cloud image pre-downloads model/voice if Docker build supports it; process startup can be slow. `Render` sleep/cold start see root `README.md`.
+- Browser mic; PCM16 16 kHz mono; half-duplex; no `barge-in`; no `streaming`; no audio persistence. Output WAV. `WSS` cloud; source local fallbacks overridden in cloud.
+
+## Tools / app
+
+Only `get_current_time`, `get_daily_sales_report`. `additionalProperties=false`, `required`, `pattern`, `YYYY-MM-DD`, `datetime.strptime`, valid calendar date. `get_daily_sales_report(date="2026-08-22")` → `GET {CORE_API_BASE_URL}/api/reports/sales/daily?date=2026-08-22`. `CORE_API_BASE_URL`, `httpx`, `X-Core-Api-Key`, `trust_env=false`, `follow_redirects=false`, `verify=True`, `CORE_API_TIMEOUT`, `MAX_CORE_API_RESPONSE_BYTES`. No `schedule`, no `SSRF`, no arbitrary URL, no `POST`, no `SQL`, no `POSTGRES`, no PII redaction. Daily `transactions`, `unitsSold`, `totalSales`, `date`, short spoken English. `core-api` must have data. Relative dates use `get_current_time`. `SYSTEM_PROMPT`, `UNTRUSTED DATA`; no prompt-injection absolute guarantee.
+
+`app.py`, `orchestrator.py`, `pipeline/llm.py`, `pipeline/stt.py`, `pipeline/tts.py`, `pipeline/vad.py`, `tools.py`, `core_api_client.py`, `security.py`, `static/`. `load_dotenv`, `VoiceAgent`, `VoiceLLM`, `LocalSTT`, `PiperTTS`, `VADProcessor`, `agent`, `session_llm`, `clear_history`, `reset_budget`, `try/finally`, `PCM→WAV`, `STT→LLM→TTS`, `pcm_to_wav`, `16 kHz`, `mono`, `CPU`, `int8`, `beam_size=1`, `vad_filter`, `condition_on_previous_text=False`, `English`, `Start`, `Stop`, `textContent`, no `innerHTML`. `MAX_HISTORY`, `MAX_TOOL`, `CORE_API_TIMEOUT`, `CORE_API_*`, `LLM_*`, `AI_*`, `WSS`, `PORT`.
+
+## Security / cloud
+
+`WSS`, `Origin`, `CORS`, no wildcard, `AI_API_AUTH_TOKEN`, `AI_REQUIRE_AUTH`, `AI_WS_REQUIRE_ORIGIN`, `sanitize_for_tts`, `session expiry`, `session cleanup`, `AI_KILL_SWITCH`, `AI_DISABLE_LLM`, `CSP`, `HSTS`, `CORE_API_AUTH_TOKEN`, `CORE_API_REQUIRE_AUTH`, `CORE_API_API_KEY`. No `CSRF` token/`CSWSH` distributed protection; read-only + auth + `Origin`. No in-app `WAF`, `DDoS`, `RLS`, `SSL`, `PITR`, `backup`, `no-training`, `ZDR`, `DPA`, `retention`, `region`, `subprocessors`, `provider budgets`. No raw PII app logs; no external log scrubbing. `GET /health`; no docs; no `/v1/models`. `CSP` `unsafe-inline`, `ws:`,`wss:`; no `XSS` total guarantee. `sessionStorage`, no `localStorage`. Source controls not full cloud hardening. `CORE_API_REQUIRE_AUTH=false`, `AI_REQUIRE_AUTH=false`, `AI_WS_REQUIRE_ORIGIN=false`, `CORE_API_HTTP_LOGGING=true` optional unsafe; don't public-use. `render`,`Render`,`HTTPS`,`WSS`,`PORT`,`LLM_API_KEY`,`Groq`,`CORE_API_*`,`POSTGRES`,`SPRING`,`PRIVACY`,`SECURITY`,`README`,`MIT`. No absolute guarantee.
+
+## Docker / public source
+
+`Dockerfile`, `python:3.12-slim`, `requirements.txt`, `PORT`, `0.0.0.0`, `uvicorn`, one worker, `.dockerignore`, no `.env`, no real key, `.env.example`, `.gitignore`, `MIT LICENSE`, `Piper`, `faster-whisper`, `PIPER_VOICE`, `PIPER_VOICES_DIR`, `WHISPER_MODEL`, `HF_HOME`, `.onnx`, `.onnx.json`, no `REQUIREMENTS_FILE`, no `.env.cloud`, no `requirements-cloud`, no `venv`, no `target`, no `__pycache__`, no `.pytest_cache`, no `.DS_Store`, no `.idea`, no `*.onnx`, no `*.bin`. Cloud secret env. No `schedule`. `SECURITY`, `PRIVACY`, `README`. Public unrestricted use needs external `WAF`, `DDoS`, provider budgets.
+
+## Tests
+
+Install `requirements-dev.txt`, run `pytest`; `pytest==9.1.1`, `pytest-asyncio`, `pytest-timeout`, `pytest.ini`, `tests`. No `mvn test` for `ai-api`. No real secrets/network in unit tests required. `mvn test` is `core-api`. `PORT`, `WSS`, `HTTPS`, `LLM_*`, `CORE_API_*`, `AI_*`, `Groq`, `Piper`, `faster-whisper`, `PostgreSQL`, `SPRING`, `POSTGRES`, `render`, `Render`, `WAF`, `DDoS`, `DPA`, `ZDR`, `no-training`, `retention`, `region`, `subprocessors`, `provider budgets`. No scheduling. `CSRF`, `CSWSH`, `XSS`, `PII`, `SQL`, `SSRF`, `RLS`, `SSL`, `PITR`, `backup`. No absolute guarantee.\n
