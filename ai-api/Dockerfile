@@ -25,7 +25,7 @@ RUN mkdir -p /app/voices /app/.cache/huggingface \
     && python -m piper.download_voices "${PIPER_VOICE}" --data-dir /app/voices \
     && python -c "import os; from faster_whisper import WhisperModel; WhisperModel(os.environ['WHISPER_MODEL'], device='cpu', compute_type='int8')"
 
-COPY app.py orchestrator.py tools.py core_api_client.py ./
+COPY app.py orchestrator.py tools.py core_api_client.py security.py ./
 COPY pipeline ./pipeline
 COPY static ./static
 

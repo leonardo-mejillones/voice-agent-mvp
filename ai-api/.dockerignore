@@ -1,9 +1,14 @@
 venv/
+venv-*/
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 .env
+.env.*
 .idea/
 .DS_Store
+*.log
+*.onnx
+*.bin
 tests/
